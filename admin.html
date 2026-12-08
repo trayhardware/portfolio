@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الطلبات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14183d;--paper:#f4f6fc;--line:#dde2f2;--blue:#3d4df5;--pink:#ff4f7b;--mut:#5b6190}
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--paper);color:var(--ink);line-height:1.7;font-size:16px}
+.wrap{max-width:900px;margin:0 auto;padding:18px}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:700 15px Cairo,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.pink{background:var(--pink)}.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+input{font:inherit;width:100%;padding:11px 13px;border-radius:10px;border:2px solid var(--line);background:#fff}
+input:focus{border-color:var(--blue);outline:0}
+.login{max-width:380px;margin:12vh auto 0;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:26px;display:grid;gap:12px;box-shadow:-8px 8px 0 var(--blue)}
+.login h1{font-size:24px}
+.err{color:#b0102f;font-weight:600;min-height:1.5em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{font-size:24px}
+.tools{display:flex;gap:8px;margin-bottom:14px}
+.count{color:var(--mut);margin-bottom:10px;font-size:15px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.card.new{border:2px solid var(--pink)}
+.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.name{font-weight:800;font-size:19px}
+.date{color:var(--mut);font-size:14px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.tag{background:#eceffd;border-radius:999px;padding:1px 12px;font-size:14px;font-weight:600}
+.desc{white-space:pre-wrap;margin:6px 0 10px;color:#2a2f5e}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--mut);padding:40px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<form class="login" id="login">
+  <h1>دخول الإدارة</h1>
+  <input id="email" type="email" placeholder="الإيميل" autocomplete="username" required dir="ltr">
+  <input id="pass" type="password" placeholder="كلمة السر" autocomplete="current-password" required dir="ltr">
+  <div class="err" id="lerr" role="alert"></div>
+  <button class="btn pink" type="submit">دخول</button>
+</form>
+
+<div id="app" hidden>
+  <div class="top">
+    <h1>الطلبات</h1>
+    <div style="display:flex;gap:8px"><button class="btn" id="refresh">تحديث</button><button class="btn ghost" id="out">خروج</button></div>
+  </div>
+  <div class="tools"><input id="q" type="search" placeholder="ابحث بالاسم أو الرقم أو الشغلانة..."></div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+</div>
+
+</div>
+<script>
+// نفس بيانات الموقع الرئيسي (anon key فقط)
+const SUPABASE_URL = "https://ewwewzgdgolsphergznp.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_7DYSUwSOAj4pnXEG_5OG-w_IQdjcl_y";
+
+const $ = id => document.getElementById(id);
+let session = null, rows = [];
+const SKEY = "admin_session";
+
+function saveSession(s){ session = s; try{ localStorage.setItem(SKEY, JSON.stringify(s)); }catch(_){} }
+function clearSession(){ session = null; try{ localStorage.removeItem(SKEY); }catch(_){} }
+function loadSession(){ try{ return JSON.parse(localStorage.getItem(SKEY)); }catch(_){ return null; } }
+
+async function auth(path, body){
+  const r = await fetch(SUPABASE_URL + "/auth/v1/" + path, {method:"POST", headers:{"Content-Type":"application/json", apikey:SUPABASE_ANON_KEY}, body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  return {access_token:j.access_token, refresh_token:j.refresh_token};
+}
+
+async function fetchLeads(retry=true){
+  const r = await fetch(SUPABASE_URL + "/rest/v1/leads?select=*&order=created_at.desc&limit=500", {headers:{apikey:SUPABASE_ANON_KEY, Authorization:"Bearer " + session.access_token}});
+  if(r.status === 401 && retry){
+    try{ saveSession(await auth("token?grant_type=refresh_token", {refresh_token:session.refresh_token})); return fetchLeads(false); }
+    catch(_){ clearSession(); throw new Error("auth"); }
+  }
+  if(!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+function waLink(p){
+  let n = String(p||"").replace(/\D/g,"");
+  if(n.startsWith("20")) return "https://wa.me/" + n;
+  if(n.startsWith("0")) n = n.slice(1);
+  return "https://wa.me/20" + n;
+}
+
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; }
+
+function render(){
+  const q = $("q").value.trim().toLowerCase();
+  const data = rows.filter(r => !q || [r.name,r.phone,r.profession,r.site_type,r.description].join(" ").toLowerCase().includes(q));
+  $("count").textContent = data.length + " طلب" + (q ? " (من " + rows.length + ")" : "");
+  const list = $("list"); list.replaceChildren();
+  if(!data.length){ list.appendChild(el("div","empty", rows.length ? "مفيش نتائج." : "لسه مفيش طلبات.")); return; }
+  const day = 864e5;
+  data.forEach(r => {
+    const c = el("div", "card" + (Date.now() - new Date(r.created_at) < day ? " new" : ""));
+    const h = el("div","head"); h.append(el("span","name",r.name||"-"), el("span","date", new Date(r.created_at).toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Cairo"})));
+    const t = el("div","tags"); t.append(el("span","tag",r.site_type||""), el("span","tag",r.profession||""));
+    const a = el("div","acts");
+    const call = el("a","btn","اتصال"); call.href = "tel:" + r.phone;
+    const wa = el("a","btn pink","واتساب"); wa.href = waLink(r.phone); wa.target = "_blank"; wa.rel = "noopener";
+    const num = el("span","tag", r.phone||""); num.dir = "ltr";
+    a.append(call, wa, num);
+    c.append(h, t, el("div","desc",r.description||""), a);
+    list.appendChild(c);
+  });
+}
+
+async function load(){
+  $("count").textContent = "جاري التحميل...";
+  try{ rows = await fetchLeads(); render(); }
+  catch(e){
+    if(e.message === "auth"){ showLogin("انتهت الجلسة، ادخل تاني."); }
+    else $("count").textContent = "حصلت مشكلة في التحميل. جرّب تحديث.";
+  }
+}
+
+function showApp(){ $("login").hidden = true; $("app").hidden = false; load(); }
+function showLogin(m){ $("app").hidden = true; $("login").hidden = false; $("lerr").textContent = m||""; }
+
+$("login").addEventListener("submit", async e => {
+  e.preventDefault(); $("lerr").textContent = "";
+  try{ saveSession(await auth("token?grant_type=password", {email:$("email").value.trim(), password:$("pass").value})); $("pass").value = ""; showApp(); }
+  catch(_){ $("lerr").textContent = "الإيميل أو كلمة السر غلط."; }
+});
+$("refresh").onclick = load;
+$("out").onclick = () => { clearSession(); rows = []; showLogin(); };
+$("q").addEventListener("input", render);
+
+session = loadSession();
+session ? showApp() : showLogin();
+</script>
+</body>
+</html>
