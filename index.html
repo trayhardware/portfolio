@@ -40,10 +40,11 @@ h1{font-size:clamp(34px,6vw,62px);line-height:1.25;font-weight:900;letter-spacin
 section{padding:56px 0}
 h2{font-size:clamp(26px,4vw,38px);font-weight:900;margin-bottom:10px}
 .sub{color:var(--mut);margin-bottom:28px}
-.services{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.services{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .svc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
-.svc:nth-child(2){border-radius:28px 6px 28px 6px}
-.svc:nth-child(3){border-radius:6px 28px 6px 28px}
+.svc:nth-child(2){border-radius:14px}
+.svc:nth-child(3){border-radius:28px 6px 28px 6px}
+.svc:nth-child(4){border-radius:6px 28px 6px 28px}
 .svc h3{font-size:21px;margin-bottom:6px}
 .svc p{color:var(--mut);font-size:16px}
 .steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
@@ -104,6 +105,7 @@ footer{padding:36px 0;color:var(--mut);text-align:center;font-size:15px}
   <h2>بنعمل إيه؟</h2>
   <p class="sub">كل حاجة بتتصمم على حسب شغلك، مش قالب جاهز.</p>
   <div class="services">
+    <div class="svc"><h3>أنظمة إدارة الأعمال</h3><p>مواقع وأبليكيشنز لإدارة شغلك وإصدار الفواتير ومتابعة حساباتك.</p></div>
     <div class="svc"><h3>مواقع تعريفية</h3><p>موقع لشركتك أو عيادتك أو مكتبك يعرّف الناس بيك ويوصلوا لك بسهولة.</p></div>
     <div class="svc"><h3>متاجر إلكترونية</h3><p>متجر يعرض منتجاتك وتستقبل الطلبات من الموبايل والكمبيوتر.</p></div>
     <div class="svc"><h3>تطبيقات</h3><p>تطبيقات ويب لإدارة شغلك أو خدمة عملائك.</p></div>
