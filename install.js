@@ -6,7 +6,24 @@
   'use strict';
 
   var btn = document.getElementById('install-app');
-  if (!btn) return;
+
+  if (!btn) {
+    var nav = document.querySelector('header nav');
+    if (!nav) return;
+    btn = document.createElement('button');
+    btn.className = 'nav-install';
+    btn.id = 'install-app';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'ثبّت الموقع كتطبيق');
+    btn.title = 'ثبّت الموقع كتطبيق';
+    btn.hidden = true;
+    btn.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>';
+    if (nav.lastElementChild) nav.insertBefore(btn, nav.lastElementChild);
+    else nav.appendChild(btn);
+  }
 
   var standalone =
     window.matchMedia('(display-mode: standalone)').matches ||
